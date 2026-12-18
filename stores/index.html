@@ -29,25 +29,55 @@
     h1 { font-size: 1.35rem; font-weight: 700; margin: 0; letter-spacing: -0.02em; }
     h1 span { color: var(--accent); }
     .sub { color: var(--muted); font-size: 0.88rem; max-width: 720px; line-height: 1.45; margin: 6px 0 0; }
-    .stats { display: flex; gap: 18px; font-variant-numeric: tabular-nums; }
-    .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; min-width: 110px; }
+    .stats { display: flex; flex-wrap: wrap; gap: 10px; font-variant-numeric: tabular-nums; justify-content: flex-end; }
+    .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; min-width: 92px; }
     .stat b { display: block; font-size: 1.15rem; font-family: "IBM Plex Mono", monospace; }
     .stat small { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; }
-    #wrap { display: grid; grid-template-columns: 1fr 280px; gap: 0; }
+    #wrap { display: grid; grid-template-columns: 1fr 300px; gap: 0; }
     #map { position: relative; min-height: 640px; }
     svg { display: block; width: 100%; height: auto; }
     .county { stroke: #0f1419; stroke-width: 0.35; cursor: pointer; }
     .county:hover { stroke: #fff; stroke-width: 1.4; }
     .state-border { fill: none; stroke: #0b1014; stroke-width: 0.9; pointer-events: none; }
-    .store { fill: #111; stroke: #fff; stroke-width: 1.2; cursor: pointer; }
-    .store:hover { fill: var(--accent); }
+    .hatch { pointer-events: none; }
+    .store { cursor: pointer; }
+    .store:hover { filter: brightness(1.25); }
+    .store rect {
+      fill: #e3000b;
+      stroke: #fff;
+      stroke-width: 1.25;
+      paint-order: stroke fill;
+    }
+    .store text {
+      fill: #fff;
+      font-family: "IBM Plex Mono", monospace;
+      font-weight: 700;
+      pointer-events: none;
+      user-select: none;
+    }
+    .badge {
+      display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: 0.04em;
+      text-transform: uppercase; padding: 1px 6px; border-radius: 4px; margin-right: 4px;
+    }
+    .badge-us { background: #333; color: #eee; }
+    .badge-ca { background: #d52b1e; color: #fff; }
+    .badge-mx { background: #006847; color: #fff; }
+    .toggle-row {
+      display: flex; align-items: flex-start; gap: 10px;
+      background: #1c2630; border: 1px solid var(--line); border-radius: 10px;
+      padding: 10px 12px; margin-bottom: 16px;
+    }
+    .toggle-row input { margin-top: 3px; accent-color: var(--accent); width: 16px; height: 16px; flex-shrink: 0; }
+    .toggle-row label { font-size: 13px; line-height: 1.35; cursor: pointer; }
+    .toggle-row label small { display: block; color: var(--muted); font-size: 11.5px; font-weight: 400; margin-top: 3px; }
     #tooltip {
       position: absolute; pointer-events: none; background: #0b1014ee;
       color: #fff; padding: 8px 11px; border-radius: 8px; font-size: 12.5px;
-      line-height: 1.4; border: 1px solid #3a4654; display: none; max-width: 260px;
+      line-height: 1.4; border: 1px solid #3a4654; display: none; max-width: 280px;
       z-index: 5; box-shadow: 0 8px 24px #0008;
     }
     #tooltip b { color: #ffd0bf; }
+    #tooltip .muted { color: #9aa8b5; }
     aside {
       border-left: 1px solid var(--line); padding: 18px 18px 28px; background: #141b22;
     }
@@ -76,12 +106,15 @@
   <header>
     <div>
       <h1><span>LEGO</span> Brand Store Accessibility — U.S. Counties</h1>
-      <p class="sub">County choropleth of great-circle distance from each county centroid to the nearest official LEGO Brand Retail store. Warm colors: ≤ 100 miles. Cool colors: &gt; 100 miles. Five shades in each family.</p>
+      <p class="sub">Great-circle distance from each U.S. county centroid to the nearest official LEGO store, including Canada Brand Retail and Mexico Certified Stores. Warm = ≤ 100 miles; cool = farther. Diagonal hatch marks counties whose nearest store is across an international border.</p>
     </div>
     <div class="stats">
-      <div class="stat"><b id="nStores">—</b><small>Brand stores</small></div>
+      <div class="stat"><b id="nUS">—</b><small>U.S. stores</small></div>
+      <div class="stat"><b id="nCA">—</b><small>Canada stores</small></div>
+      <div class="stat"><b id="nMX">—</b><small>Mexico stores</small></div>
       <div class="stat"><b id="nWarm">—</b><small>Counties ≤ 100 mi</small></div>
-      <div class="stat"><b id="nCool">—</b><small>Counties &gt; 100 mi</small></div>
+      <div class="stat"><b id="nIntl">—</b><small>Nearest is CA/MX</small></div>
+      <div class="stat"><b id="nGained">—</b><small>Newly ≤100 via CA/MX</small></div>
     </div>
   </header>
 
@@ -91,6 +124,12 @@
       <div id="tooltip"></div>
     </div>
     <aside>
+      <div class="toggle-row">
+        <input type="checkbox" id="includeIntl" checked />
+        <label for="includeIntl">Count Canada &amp; Mexico stores
+          <small>Uncheck to measure U.S. Brand Retail only. Hatch and international markers hide when off.</small>
+        </label>
+      </div>
       <div class="group">
         <h2>Within 100 miles (warm)</h2>
         <p>Closer → darker red / orange</p>
@@ -110,303 +149,47 @@
         <div class="swatch"><i style="background:#08306b"></i> &gt; 2,000 miles</div>
       </div>
       <div class="group">
-        <h2>Symbols</h2>
-        <div class="swatch"><svg width="22" height="14"><circle cx="11" cy="7" r="3.4" fill="#111" stroke="#fff" stroke-width="1.2"/></svg> Official LEGO store</div>
+        <h2>International nearest-store</h2>
+        <p>Hatch = a border crossing is the shortest path</p>
+        <div class="swatch">
+          <i style="background:#d7301f; background-image: repeating-linear-gradient(-45deg, transparent, transparent 3px, rgba(255,255,255,.7) 3px, rgba(255,255,255,.7) 4.5px);"></i>
+          Nearest store is in Canada
+        </div>
+        <div class="swatch">
+          <i style="background:#3182bd; background-image: repeating-linear-gradient(45deg, transparent, transparent 3px, rgba(255,255,255,.7) 3px, rgba(255,255,255,.7) 4.5px);"></i>
+          Nearest store is in Mexico
+        </div>
       </div>
-      <p class="note">Hover a county or store for name, nearest location, and distance. Map uses an Albers USA composite projection (Alaska &amp; Hawaii insets).</p>
+      <div class="group">
+        <h2>Store markers</h2>
+        <div class="swatch">
+          <svg width="22" height="16"><rect x="6" y="3" width="10" height="10" fill="#e3000b" stroke="#fff" stroke-width="1.2"/></svg>
+          LEGO store (any country)
+        </div>
+        <div class="swatch">
+          <svg width="22" height="16"><rect x="4" y="1.5" width="13" height="13" fill="#e3000b" stroke="#fff" stroke-width="1.1"/><text x="11" y="11" text-anchor="middle" fill="#fff" font-size="9" font-family="IBM Plex Mono, monospace" font-weight="700">3</text></svg>
+          Overlapping stores (count on pin)
+        </div>
+      </div>
+      <p class="note">Hover a county or pin for name, country, and distance. Overlapping pins (within ~8 map pixels) merge into one red square with the store count. Albers USA composite (Alaska &amp; Hawaii insets). Prairie Canada and central Mexico stores still count in distance even if their markers fall off this projection.</p>
     </aside>
   </div>
 
   <footer>
     <strong>Data &amp; method.</strong>
-    Store list compiled from the official LEGO.com Brand Retail locator (mall / destination stores, not Target shop-in-shops or LEGO Certified stores). Coordinates are mall-level geocodes.
-    County polygons: U.S. Census TIGER/Line via <code>us-atlas</code> 10m (current vintage of that atlas). Distance is haversine statute miles from the county geographic centroid to the nearest store — a 100-mile cutoff as a simple driving-range proxy, not network routing.
-    Large western counties can have centroids far from their populated valleys; the map colors <em>area</em>, so sparsely populated interior counties dominate visually even though most U.S. residents live in the warm (≤100 mi) metro counties.
-    Vintage note: locator snapshot assembled December 2025 / early 2026; new openings or closures after that date are not reflected.
+    U.S. and Canada locations are official LEGO Brand Retail stores from the LEGO.com locator (mall / destination stores — not Target shop-in-shops). Most Mexico locations are official LEGO Certified Stores operated with partner Grupo Juguetrón. Península Tijuana and Punto Valle (Monterrey) are listed on LEGO.com as LEGO Stores (Brand Retail naming). Mall-level geocodes.
+    County polygons: U.S. Census TIGER/Line via <code>us-atlas</code> 10m. Distance is haversine statute miles from the county geographic centroid — a 100-mile cutoff as a driving-range proxy, not network routing or border wait time.
+    Hatch overlay flags counties whose nearest store is in Canada or Mexico; “newly ≤100 via CA/MX” counts counties beyond 100 miles of every U.S. store but within 100 miles of a Canadian or Mexican one (notably northern New York / Vermont via Montréal–Ottawa, and northeastern North Dakota via Winnipeg).
+    A LEGO Store at Plaza Península, Tijuana (Vía Rápida Ote. 15000, Local SA-08, C.P. 22110) was added from the official LEGO.com locator via a Tijuana-specific search — it does not appear under a California search. It is ~18 miles from downtown San Diego, but San Diego County’s geographic centroid is still closer to Fashion Valley (~29 mi) than to Tijuana (~37 mi), so that county stays U.S.-nearest with no hatch. Imperial County’s centroid is ~94 miles from Tijuana vs ~100 miles from Fashion Valley, so it stays in the warm 80–100 mi band and picks up a Mexico hatch. A Certified Store at Plaza del Sol in Chihuahua (Perif. de la Juventud 3501) is ~217 miles from El Paso — still beyond the 100-mile warm band, but nearer than Albuquerque for El Paso County and several far-west Texas counties (Hudspeth, Culberson, Jeff Davis, Presidio, Brewster), so those show a Mexico hatch. No confirmed official store in Ciudad Juárez. Tijuana’s pin sits just south of the Albers USA clip and may not draw even though it counts in the distance math. LEGO Store Punto Valle (Río Missouri 555, C.P. 66220, San Pedro Garza García / Monterrey metro) is in the locator as a LEGO Store and is the northernmost of the Monterrey cluster used for South Texas. Starr County’s centroid is ~106 miles away, Zapata County ~116 miles, and Laredo ~140 miles — all still outside the 100-mile warm band, so those counties stay cool with a Mexico hatch (Monterrey is nearer than San Antonio). Cancún is ~500 miles from Miami and does not affect any Florida county. Large western counties can have centroids far from populated valleys. The map colors <em>area</em>. Vintage: late 2025 / early 2026. Chihuahua, Tijuana, and Punto Valle listings were added from the LEGO.com locator.
   </footer>
 
 <script>
+/* Official LEGO Brand Retail stores in the United States.
+   Compiled from lego.com store locator (Brand Retail), mall-level coordinates. */
 const STORES = [
-  {name:"Bridge Street Town Centre", city:"Huntsville, AL", lat:34.7147, lon:-86.6725},
-  {name:"Arrowhead Towne Center", city:"Glendale, AZ", lat:33.6425, lon:-112.2250},
-  {name:"Chandler Fashion Center", city:"Chandler, AZ", lat:33.3197, lon:-111.8970},
-  {name:"Scottsdale Quarter", city:"Scottsdale, AZ", lat:33.6235, lon:-111.9240},
-  {name:"Pinnacle Hills Promenade", city:"Rogers, AR", lat:36.3420, lon:-94.2080},
-  {name:"Promenade at Chenal", city:"Little Rock, AR", lat:34.7680, lon:-92.4590},
-  {name:"Century City", city:"Los Angeles, CA", lat:34.0585, lon:-118.4170},
-  {name:"Downtown Disney District", city:"Anaheim, CA", lat:33.8090, lon:-117.9230},
-  {name:"Glendale Galleria", city:"Glendale, CA", lat:34.1463, lon:-118.2560},
-  {name:"Hillsdale Shopping Center", city:"San Mateo, CA", lat:37.5378, lon:-122.2980},
-  {name:"LEGOLAND California Resort", city:"Carlsbad, CA", lat:33.1265, lon:-117.3110},
-  {name:"Ontario Mills", city:"Ontario, CA", lat:34.0745, lon:-117.5510},
-  {name:"Promenade at Temecula", city:"Temecula, CA", lat:33.5240, lon:-117.1540},
-  {name:"Fashion Valley", city:"San Diego, CA", lat:32.7678, lon:-117.1660},
-  {name:"South Coast Plaza", city:"Costa Mesa, CA", lat:33.6910, lon:-117.8880},
-  {name:"Stoneridge Mall", city:"Pleasanton, CA", lat:37.6947, lon:-121.9280},
-  {name:"The Shops at Mission Viejo", city:"Mission Viejo, CA", lat:33.5570, lon:-117.6670},
-  {name:"The Shops at Santa Anita", city:"Arcadia, CA", lat:34.1360, lon:-118.0510},
-  {name:"UTC Mall", city:"San Diego, CA", lat:32.8715, lon:-117.2110},
-  {name:"Westfield Galleria at Roseville", city:"Roseville, CA", lat:38.7730, lon:-121.2690},
-  {name:"Westfield Topanga", city:"Canoga Park, CA", lat:34.1903, lon:-118.6040},
-  {name:"Westfield Valley Fair", city:"Santa Clara, CA", lat:37.3255, lon:-121.9450},
-  {name:"Colorado Mills", city:"Lakewood, CO", lat:39.7320, lon:-105.1600},
-  {name:"FlatIron Crossing", city:"Broomfield, CO", lat:39.9300, lon:-105.1320},
-  {name:"Park Meadows", city:"Lone Tree, CO", lat:39.5620, lon:-104.8750},
-  {name:"Danbury Fair", city:"Danbury, CT", lat:41.3810, lon:-73.4780},
-  {name:"Westfarms Mall", city:"Farmington, CT", lat:41.7220, lon:-72.7630},
-  {name:"Christiana Mall", city:"Newark, DE", lat:39.6785, lon:-75.6520},
-  {name:"Brandon Exchange", city:"Brandon, FL", lat:27.9390, lon:-82.3250},
-  {name:"Dadeland Mall", city:"Miami, FL", lat:25.6900, lon:-80.3110},
-  {name:"Disney Springs", city:"Lake Buena Vista, FL", lat:28.3700, lon:-81.5210},
-  {name:"LEGOLAND Florida Resort", city:"Winter Haven, FL", lat:27.9890, lon:-81.6910},
-  {name:"Sawgrass Mills", city:"Sunrise, FL", lat:26.1490, lon:-80.3220},
-  {name:"St. Johns Town Center", city:"Jacksonville, FL", lat:30.2600, lon:-81.5280},
-  {name:"The Abbey at Aventura", city:"Aventura, FL", lat:25.9570, lon:-80.1410},
-  {name:"Town Center at Boca Raton", city:"Boca Raton, FL", lat:26.3650, lon:-80.1330},
-  {name:"Perimeter Mall", city:"Atlanta, GA", lat:33.9240, lon:-84.3400},
-  {name:"Sugarloaf Mills", city:"Lawrenceville, GA", lat:33.9810, lon:-84.0800},
-  {name:"Ala Moana Center", city:"Honolulu, HI", lat:21.2910, lon:-157.8430},
-  {name:"Village at Meridian", city:"Meridian, ID", lat:43.6060, lon:-116.3920},
-  {name:"Gurnee Mills", city:"Gurnee, IL", lat:42.3900, lon:-87.9500},
-  {name:"Old Orchard Center", city:"Skokie, IL", lat:42.0610, lon:-87.7500},
-  {name:"Orland Square", city:"Orland Park, IL", lat:41.6220, lon:-87.8480},
-  {name:"Water Tower Place", city:"Chicago, IL", lat:41.8970, lon:-87.6220},
-  {name:"Woodfield Mall", city:"Schaumburg, IL", lat:42.0460, lon:-88.0360},
-  {name:"Castleton Square", city:"Indianapolis, IN", lat:39.9090, lon:-86.0640},
-  {name:"Jordan Creek Town Center", city:"West Des Moines, IA", lat:41.5620, lon:-93.7720},
-  {name:"Town Center Crossing", city:"Leawood, KS", lat:38.9570, lon:-94.6080},
-  {name:"The Summit at Fritz Farm", city:"Lexington, KY", lat:38.0170, lon:-84.4220},
-  {name:"Oxmoor Center", city:"Louisville, KY", lat:38.2470, lon:-85.6100},
-  {name:"Lakeside Shopping Center", city:"Metairie, LA", lat:30.0060, lon:-90.1550},
-  {name:"Maine Mall", city:"South Portland, ME", lat:43.6340, lon:-70.3350},
-  {name:"Arundel Mills", city:"Hanover, MD", lat:39.1570, lon:-76.7260},
-  {name:"Westfield Annapolis", city:"Annapolis, MD", lat:38.9900, lon:-76.5450},
-  {name:"Westfield Montgomery", city:"Bethesda, MD", lat:39.0250, lon:-77.1470},
-  {name:"Assembly Row", city:"Somerville, MA", lat:42.3940, lon:-71.0820},
-  {name:"Natick Mall", city:"Natick, MA", lat:42.3000, lon:-71.3850},
-  {name:"South Shore Plaza", city:"Braintree, MA", lat:42.2190, lon:-71.0250},
-  {name:"Northshore Mall", city:"Peabody, MA", lat:42.5420, lon:-70.9420},
-  {name:"Somerset Collection", city:"Troy, MI", lat:42.5600, lon:-83.1830},
-  {name:"Twelve Oaks Mall", city:"Novi, MI", lat:42.4920, lon:-83.4700},
-  {name:"Briarwood Mall", city:"Ann Arbor, MI", lat:42.2410, lon:-83.7460},
-  {name:"Mall of America", city:"Bloomington, MN", lat:44.8548, lon:-93.2422},
-  {name:"Ridgedale Center", city:"Minnetonka, MN", lat:44.9680, lon:-93.4380},
-  {name:"Southdale Center", city:"Edina, MN", lat:44.8790, lon:-93.3260},
-  {name:"Saint Louis Galleria", city:"Richmond Heights, MO", lat:38.6340, lon:-90.3470},
-  {name:"West County Center", city:"Des Peres, MO", lat:38.5980, lon:-90.4480},
-  {name:"Westroads Mall", city:"Omaha, NE", lat:41.2670, lon:-96.0710},
-  {name:"Fashion Show", city:"Las Vegas, NV", lat:36.1270, lon:-115.1720},
-  {name:"Downtown Summerlin", city:"Las Vegas, NV", lat:36.1500, lon:-115.3330},
-  {name:"Pheasant Lane Mall", city:"Nashua, NH", lat:42.7020, lon:-71.4370},
-  {name:"Mall of New Hampshire", city:"Manchester, NH", lat:42.9570, lon:-71.4270},
-  {name:"American Dream", city:"East Rutherford, NJ", lat:40.8100, lon:-74.0710},
-  {name:"Garden State Plaza", city:"Paramus, NJ", lat:40.9180, lon:-74.0770},
-  {name:"Freehold Raceway Mall", city:"Freehold, NJ", lat:40.2520, lon:-74.2940},
-  {name:"Menlo Park Mall", city:"Edison, NJ", lat:40.5470, lon:-74.3350},
-  {name:"Quaker Bridge Mall", city:"Lawrence Township, NJ", lat:40.2990, lon:-74.6800},
-  {name:"Cherry Hill Mall", city:"Cherry Hill, NJ", lat:39.9410, lon:-75.0260},
-  {name:"Coronado Center", city:"Albuquerque, NM", lat:35.1040, lon:-106.5790},
-  {name:"Rockefeller Center", city:"New York, NY", lat:40.7587, lon:-73.9787},
-  {name:"Roosevelt Field", city:"Garden City, NY", lat:40.7380, lon:-73.6130},
-  {name:"Walt Whitman Shops", city:"Huntington Station, NY", lat:40.8230, lon:-73.4100},
-  {name:"Palisades Center", city:"West Nyack, NY", lat:41.0970, lon:-73.9590},
-  {name:"Destiny USA", city:"Syracuse, NY", lat:43.0680, lon:-76.1710},
-  {name:"Crossgates Mall", city:"Albany, NY", lat:42.6890, lon:-73.8500},
-  {name:"Walden Galleria", city:"Buffalo, NY", lat:42.9130, lon:-78.7630},
-  {name:"The Westchester", city:"White Plains, NY", lat:41.0310, lon:-73.7580},
-  {name:"SouthPark", city:"Charlotte, NC", lat:35.1520, lon:-80.8310},
-  {name:"Crabtree Valley Mall", city:"Raleigh, NC", lat:35.8360, lon:-78.7060},
-  {name:"Friendly Center", city:"Greensboro, NC", lat:36.0900, lon:-79.8180},
-  {name:"Concord Mills", city:"Concord, NC", lat:35.3690, lon:-80.7210},
-  {name:"Easton Town Center", city:"Columbus, OH", lat:40.0510, lon:-82.9150},
-  {name:"Polaris Fashion Place", city:"Columbus, OH", lat:40.1450, lon:-82.9810},
-  {name:"Beachwood Place", city:"Beachwood, OH", lat:41.5010, lon:-81.4940},
-  {name:"Kenwood Towne Centre", city:"Cincinnati, OH", lat:39.2010, lon:-84.3790},
-  {name:"Penn Square Mall", city:"Oklahoma City, OK", lat:35.5240, lon:-97.5430},
-  {name:"Woodland Hills Mall", city:"Tulsa, OK", lat:36.0630, lon:-95.9210},
-  {name:"Washington Square", city:"Tigard, OR", lat:45.4490, lon:-122.7790},
-  {name:"Pioneer Place", city:"Portland, OR", lat:45.5180, lon:-122.6770},
-  {name:"King of Prussia", city:"King of Prussia, PA", lat:40.0880, lon:-75.3900},
-  {name:"The Mall at Robinson", city:"Pittsburgh, PA", lat:40.4540, lon:-80.1680},
-  {name:"Ross Park Mall", city:"Pittsburgh, PA", lat:40.5400, lon:-80.0080},
-  {name:"Willow Grove Park", city:"Willow Grove, PA", lat:40.1380, lon:-75.1160},
-  {name:"Lehigh Valley Mall", city:"Whitehall, PA", lat:40.6310, lon:-75.4800},
-  {name:"Providence Place", city:"Providence, RI", lat:41.8280, lon:-71.4150},
-  {name:"Haywood Mall", city:"Greenville, SC", lat:34.8490, lon:-82.3330},
-  {name:"Coastal Grand", city:"Myrtle Beach, SC", lat:33.7020, lon:-78.9280},
-  {name:"CoolSprings Galleria", city:"Franklin, TN", lat:35.9370, lon:-86.8220},
-  {name:"West Town Mall", city:"Knoxville, TN", lat:35.9210, lon:-84.0750},
-  {name:"Wolfchase Galleria", city:"Memphis, TN", lat:35.2030, lon:-89.7950},
-  {name:"The Mall at Green Hills", city:"Nashville, TN", lat:36.1080, lon:-86.8140},
-  {name:"NorthPark Center", city:"Dallas, TX", lat:32.8680, lon:-96.7730},
-  {name:"The Galleria Dallas", city:"Dallas, TX", lat:32.9300, lon:-96.8190},
-  {name:"The Galleria Houston", city:"Houston, TX", lat:29.7390, lon:-95.4630},
-  {name:"Memorial City Mall", city:"Houston, TX", lat:29.7810, lon:-95.4980},
-  {name:"The Woodlands Mall", city:"The Woodlands, TX", lat:30.1650, lon:-95.4700},
-  {name:"Barton Creek Square", city:"Austin, TX", lat:30.2570, lon:-97.8070},
-  {name:"The Domain", city:"Austin, TX", lat:30.4020, lon:-97.7260},
-  {name:"The Shops at La Cantera", city:"San Antonio, TX", lat:29.5930, lon:-98.6160},
-  {name:"North Star Mall", city:"San Antonio, TX", lat:29.5180, lon:-98.4960},
-  {name:"Stonebriar Centre", city:"Frisco, TX", lat:33.0990, lon:-96.8110},
-  {name:"Southlake Town Square", city:"Southlake, TX", lat:32.9410, lon:-97.1370},
-  {name:"First Colony Mall", city:"Sugar Land, TX", lat:29.5930, lon:-95.6250},
-  {name:"City Creek Center", city:"Salt Lake City, UT", lat:40.7690, lon:-111.8910},
-  {name:"Fashion Place", city:"Murray, UT", lat:40.6250, lon:-111.8870},
-  {name:"University Place", city:"Orem, UT", lat:40.2750, lon:-111.6790},
-  {name:"Tysons Corner Center", city:"Tysons, VA", lat:38.9170, lon:-77.2220},
-  {name:"Short Pump Town Center", city:"Richmond, VA", lat:37.6550, lon:-77.6160},
-  {name:"MacArthur Center", city:"Norfolk, VA", lat:36.8490, lon:-76.2880},
-  {name:"Fair Oaks Mall", city:"Fairfax, VA", lat:38.8630, lon:-77.3590},
-  {name:"University Village", city:"Seattle, WA", lat:47.6620, lon:-122.2980},
-  {name:"Bellevue Square", city:"Bellevue, WA", lat:47.6160, lon:-122.2040},
-  {name:"Westfield Southcenter", city:"Tukwila, WA", lat:47.4590, lon:-122.2580},
-  {name:"Alderwood Mall", city:"Lynnwood, WA", lat:47.8290, lon:-122.2730},
-  {name:"Mayfair Mall", city:"Wauwatosa, WI", lat:43.0640, lon:-88.0440},
-  {name:"Hilldale Shopping Center", city:"Madison, WI", lat:43.0750, lon:-89.4520}
-];
-
-const WARM = [
-  {max: 20,  color: "#7f0000"},
-  {max: 40,  color: "#b30000"},
-  {max: 60,  color: "#d7301f"},
-  {max: 80,  color: "#ef6548"},
-  {max: 100, color: "#fdbb84"}
-];
-const COOL = [
-  {max: 250,  color: "#c6dbef"},
-  {max: 500,  color: "#6baed6"},
-  {max: 1000, color: "#3182bd"},
-  {max: 2000, color: "#08519c"},
-  {max: Infinity, color: "#08306b"}
-];
-
-function colorFor(miles) {
-  if (miles <= 100) {
-    for (const b of WARM) if (miles <= b.max) return b.color;
-  }
-  for (const b of COOL) if (miles <= b.max) return b.color;
-  return COOL[COOL.length - 1].color;
-}
-
-function haversineMiles(lat1, lon1, lat2, lon2) {
-  const R = 3958.7613;
-  const toRad = Math.PI / 180;
-  const dLat = (lat2 - lat1) * toRad;
-  const dLon = (lon2 - lon1) * toRad;
-  const a = Math.sin(dLat / 2) ** 2 +
-            Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.sin(dLon / 2) ** 2;
-  return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
-}
-
-function nearestStore(lat, lon) {
-  let best = STORES[0], dBest = Infinity;
-  for (const s of STORES) {
-    const d = haversineMiles(lat, lon, s.lat, s.lon);
-    if (d < dBest) { dBest = d; best = s; }
-  }
-  return { store: best, miles: dBest };
-}
-
-const STATE_FIPS = {
-  "01":"AL","02":"AK","04":"AZ","05":"AR","06":"CA","08":"CO","09":"CT","10":"DE",
-  "11":"DC","12":"FL","13":"GA","15":"HI","16":"ID","17":"IL","18":"IN","19":"IA",
-  "20":"KS","21":"KY","22":"LA","23":"ME","24":"MD","25":"MA","26":"MI","27":"MN",
-  "28":"MS","29":"MO","30":"MT","31":"NE","32":"NV","33":"NH","34":"NJ","35":"NM",
-  "36":"NY","37":"NC","38":"ND","39":"OH","40":"OK","41":"OR","42":"PA","44":"RI",
-  "45":"SC","46":"SD","47":"TN","48":"TX","49":"UT","50":"VT","51":"VA","53":"WA",
-  "54":"WV","55":"WI","56":"WY"
-};
-
-const tooltip = document.getElementById("tooltip");
-const statusEl = document.getElementById("status");
-
-function showTip(html, event, host) {
-  tooltip.innerHTML = html;
-  tooltip.style.display = "block";
-  moveTip(event, host);
-}
-function hideTip() { tooltip.style.display = "none"; }
-function moveTip(event, host) {
-  const r = host.getBoundingClientRect();
-  tooltip.style.left = (event.clientX - r.left + 14) + "px";
-  tooltip.style.top  = (event.clientY - r.top + 16) + "px";
-}
-
-async function main() {
-  document.getElementById("nStores").textContent = STORES.length;
-
-  const [countiesTopo, statesTopo] = await Promise.all([
-    d3.json("https://cdn.jsdelivr.net/npm/us-atlas@3/counties-10m.json"),
-    d3.json("https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json")
-  ]);
-
-  const counties = topojson.feature(countiesTopo, countiesTopo.objects.counties);
-  const stateMesh = topojson.mesh(statesTopo, statesTopo.objects.states, (a, b) => a !== b);
-
-  const width = 975, height = 610;
-  const projection = d3.geoAlbersUsa().fitSize([width, height], counties);
-  const path = d3.geoPath(projection);
-
-  const host = document.getElementById("map");
-  const svg = d3.select(host).append("svg")
-    .attr("viewBox", `0 0 ${width} ${height}`)
-    .attr("role", "img")
-    .attr("aria-label", "Choropleth map of U.S. counties by distance to nearest LEGO store");
-
-  let nWarm = 0, nCool = 0;
-
-  svg.append("g").selectAll("path")
-    .data(counties.features)
-    .join("path")
-      .attr("class", "county")
-      .attr("d", path)
-      .attr("fill", d => {
-        const c = d3.geoCentroid(d);
-        if (!c || !isFinite(c[0]) || !isFinite(c[1])) return "#333";
-        const n = nearestStore(c[1], c[0]);
-        d._near = n;
-        if (n.miles <= 100) nWarm++; else nCool++;
-        return colorFor(n.miles);
-      })
-      .on("mousemove", function(event, d) {
-        const fips = String(d.id).padStart(5, "0");
-        const st = STATE_FIPS[fips.slice(0, 2)] || "";
-        const n = d._near;
-        const html = `<b>County FIPS ${fips}${st ? " (" + st + ")" : ""}</b><br>` +
-          (n
-            ? `Nearest store: ${n.store.name}<br>${n.store.city}<br>` +
-              `<b>${n.miles.toFixed(1)} miles</b> ${n.miles <= 100 ? "(within 100 mi)" : "(beyond 100 mi)"}`
-            : "No centroid");
-        showTip(html, event, host);
-      })
-      .on("mouseleave", hideTip);
-
-  svg.append("path")
-    .datum(stateMesh)
-    .attr("class", "state-border")
-    .attr("d", path);
-
-  svg.append("g")
-    .selectAll("circle")
-    .data(STORES)
-    .join("circle")
-      .attr("class", "store")
-      .attr("r", 3.1)
-      .attr("cx", d => { const p = projection([d.lon, d.lat]); return p ? p[0] : -99; })
-      .attr("cy", d => { const p = projection([d.lon, d.lat]); return p ? p[1] : -99; })
-      .on("mousemove", function(event, d) {
-        showTip(`<b>LEGO Store</b><br>${d.name}<br>${d.city}`, event, host);
-      })
-      .on("mouseleave", hideTip);
-
-  document.getElementById("nWarm").textContent = nWarm.toLocaleString();
-  document.getElementById("nCool").textContent = nCool.toLocaleString();
-  statusEl.remove();
-}
-
-main().catch(err => {
-  statusEl.textContent = "Could not load county geometry (needs network for us-atlas CDN). " + err;
-});
-</script>
-</body>
-</html>
+  /* US Brand Retail */
+  {name:"Bridge Street Town Centre", city:"Huntsville, AL", lat:34.7147, lon:-86.6725, country:"US", kind:"brand"},
+  {name:"Arrowhead Towne Center", city:"Glendale, AZ", lat:33.6425, lon:-112.2250, country:"US", kind:"brand"},
+  {name:"Chandler Fashion Center", city:"Chandler, AZ", lat:33.3197, lon:-111.8970, country:"US", kind:"brand"},
+  {name:"Scottsdale Quarter", city:"Scottsdale, AZ", lat:33.6235, lon:-111.9240, country:"US", kind:"brand"},
+  {name:"Pinnacle Hills Promenade", 

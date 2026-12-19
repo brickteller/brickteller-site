@@ -169,7 +169,7 @@
           Brand Retail / Certified Store
         </div>
         <div class="swatch">
-          <svg width="22" height="16"><polygon points="11,2 17,8 11,14 5,8" fill="#0055bf" stroke="#fff" stroke-width="1.2"/></svg>
+          <svg width="22" height="16"><polygon points="11,2 17,8 11,14 5,8" fill="#ffd500" stroke="#111" stroke-width="1.2"/></svg>
           LEGO / LEGOLAND Discovery Center
         </div>
         <div class="swatch">
@@ -177,7 +177,7 @@
           Overlapping stores (count on pin)
         </div>
         <div class="swatch">
-          <svg width="22" height="16"><rect x="4" y="1.5" width="13" height="13" fill="#0055bf" stroke="#fff" stroke-width="1.1"/><text x="11" y="11" text-anchor="middle" fill="#fff" font-size="9" font-family="IBM Plex Mono, monospace" font-weight="700">2</text></svg>
+          <svg width="22" height="16"><rect x="4" y="1.5" width="13" height="13" fill="#ffd500" stroke="#111" stroke-width="1.1"/><text x="11" y="11" text-anchor="middle" fill="#111" font-size="9" font-family="IBM Plex Mono, monospace" font-weight="700">2</text></svg>
           Cluster including Discovery Center
         </div>
       </div>
@@ -191,7 +191,7 @@
 
     <footer>
     <strong>Data &amp; method.</strong>
-    Locations include all official LEGO Brand Retail stores, LEGO/LEGOLAND Discovery Centers (blue diamonds), and Mexican LEGO Certified Stores (partner Grupo Juguetrón) compiled from the LEGO.com store directory as of late 2026 (excluding Target shop-in-shops).
+    Locations include all official LEGO Brand Retail stores, LEGO/LEGOLAND Discovery Centers (yellow diamonds), and Mexican LEGO Certified Stores (partner Grupo Juguetrón) compiled from the LEGO.com store directory as of late 2026 (excluding Target shop-in-shops).
     County boundaries come from U.S. Census TIGER/Line via <code>us-atlas</code> 10m. Distances are haversine statute miles from each county's geographic centroid using a 100-mile cutoff as a straight-line driving-range proxy (ignoring road networks, border wait times, and large-county population distribution).
     Diagonal hatching marks counties whose nearest store lies across the Canadian or Mexican border—notably Imperial County, CA (via Tijuana), northern New York and Vermont (via Montréal and Ottawa), and northeastern North Dakota (via Winnipeg).
   </footer>
@@ -703,12 +703,14 @@ let us;
       .attr("height", d => d.stores.length > 1 ? 13 : 9)
       .attr("rx", 1.5)
       .attr("transform", d => (d.hasLdc && d.stores.length === 1) ? "rotate(45)" : null)
-      .style("fill", d => d.hasLdc ? "#0055bf" : "#e3000b");
-
+      .style("fill", d => d.hasLdc ? "#ffd500" : "#e3000b")
+      .style("stroke", d => d.hasLdc ? "#111" : "#fff");
 
     pins.select("text")
       .attr("font-size", 8.5)
+      .style("fill", d => d.hasLdc ? "#111" : "#fff")
       .text(d => d.stores.length > 1 ? d.stores.length : "");
+
   }
 
   includeIntlEl.addEventListener("change", render);

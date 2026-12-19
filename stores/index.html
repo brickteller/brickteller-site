@@ -97,7 +97,25 @@
       color: var(--muted); line-height: 1.55; }
     footer code { font-family: "IBM Plex Mono", monospace; font-size: 11px; color: #c5d0da; }
     @media (max-width: 900px) {
-      #wrap {I just
+      #wrap { grid-template-columns: 1fr; }
+      aside { border-left: 0; border-top: 1px solid var(--line); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1><span>LEGO</span> Brand Store Accessibility — U.S. Counties</h1>
+      <p class="sub">Great-circle distance from each U.S. county centroid to the nearest official LEGO store, including Canada Brand Retail, Discovery Centers, and Mexico Certified Stores. Warm = ≤ 100 miles; cool = farther. Diagonal hatch marks counties whose nearest store is across an international border.</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="nUS">—</b><small>U.S. stores</small></div>
+      <div class="stat"><b id="nCA">—</b><small>Canada stores</small></div>
+      <div class="stat"><b id="nMX">—</b><small>Mexico stores</small></div>
+      <div class="stat"><b id="nWarm">—</b><small>Counties ≤ 100 mi</small></div>
+      <div class="stat"><b id="nIntl">—</b><small>Nearest is CA/MX</small></div>
+      <div class="stat"><b id="nGained">—</b><small>Newly ≤100 via CA/MX</small></div>
+    </div>
   </header>
 
   <div id="wrap">

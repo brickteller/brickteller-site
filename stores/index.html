@@ -554,11 +554,6 @@ let us;
     .attr("stroke", "rgba(255,255,255,0.72)")
     .attr("stroke-width", 1.4);
 
-  const gCounties = svg.append("g");
-  const gHatch = svg.append("g").attr("class", "hatch");
-  const gStates = svg.append("g");
-  const gStores = svg.append("g");
-
   function positionTooltip(event) {
     const rect = mapEl.getBoundingClientRect();
     let x = event.clientX - rect.left + 14;

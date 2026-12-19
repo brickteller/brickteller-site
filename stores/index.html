@@ -588,6 +588,15 @@ let us;
     .attr("class", "state-border")
     .attr("d", path);
 
+  const akTransform = "translate(0, 110)";
+  const hiTransform = "translate(-45, 110)";
+
+  countyPaths.filter(d => d.fips.startsWith("02")).attr("transform", akTransform);
+  hatchPaths.filter(d => d.fips.startsWith("02")).attr("transform", akTransform);
+
+  countyPaths.filter(d => d.fips.startsWith("15")).attr("transform", hiTransform);
+  hatchPaths.filter(d => d.fips.startsWith("15")).attr("transform", hiTransform);
+  
   function clusterStores(pool) {
     const projected = [];
     for (const s of pool) {
@@ -659,9 +668,10 @@ let us;
 
     pins.attr("transform", d => {
       const isHI = d.stores.some(s => s.city.endsWith(", HI"));
-      return isHI
-        ? `translate(${d.x - 165},${d.y + 105})`
-        : `translate(${d.x},${d.y})`;
+      const isAK = d.stores.some(s => s.city.endsWith(", AK"));
+      if (isHI) return `translate(${d.x - 45},${d.y + 110})`;
+      if (isAK) return `translate(${d.x},${d.y + 110})`;
+      return `translate(${d.x},${d.y})`;
     })
       .on("mousemove", (event, d) => {
         const rows = d.stores.map(s => {

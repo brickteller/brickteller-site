@@ -389,12 +389,13 @@ function bandColor(miles) {
   if (miles <= 60)   return "#d7301f";
   if (miles <= 80)   return "#ef6548";
   if (miles <= 100)  return "#fdbb84";
-  if (miles <= 250)  return "#c6dbef";
-  if (miles <= 500)  return "#6baed6";
-  if (miles <= 1000) return "#3182bd";
-  if (miles <= 2000) return "#08519c";
+  if (miles <= 150)  return "#c6dbef";
+  if (miles <= 200)  return "#9ecae1";
+  if (miles <= 300)  return "#4292c6";
+  if (miles <= 400)  return "#08519c";
   return "#08306b";
 }
+
 
 function nearestStore(lat, lon, pool) {
   let best = null;

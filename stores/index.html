@@ -432,31 +432,31 @@ let us;
     return;
   }
 
-  const width = 975;
+    const width = 975;
   const height = 610;
   const projection = d3.geoAlbersUsa().scale(1300).translate([487.5, 305]);
-  const path = d3.geoPath();
+  const path = d3.geoPath(projection);
 
   const counties = topojson.feature(us, us.objects.counties).features.filter(f => {
     const st = String(f.id).padStart(5, "0").slice(0, 2);
     return Boolean(STATE_FIPS[st]);
   });
 
-  // Compute geographic centroids via unprojected AlbersUSA inverse
+  // d3.geoCentroid(f) computes the spherical [lon, lat] centroid directly from unprojected GeoJSON
   const countyData = counties.map(f => {
     const fips = String(f.id).padStart(5, "0");
     const st = STATE_FIPS[fips.slice(0, 2)] || "";
     const name = f.properties && f.properties.name ? `${f.properties.name}, ${st}` : fips;
-    const xy = path.centroid(f);
-    const lonLat = xy && !Number.isNaN(xy[0]) ? projection.invert(xy) : null;
+    const lonLat = d3.geoCentroid(f);
     let usBest = { store: null, dist: Infinity };
     let allBest = { store: null, dist: Infinity };
-    if (lonLat) {
+    if (lonLat && !Number.isNaN(lonLat[0]) && !Number.isNaN(lonLat[1])) {
       usBest = nearestStore(lonLat[1], lonLat[0], usStores);
       allBest = nearestStore(lonLat[1], lonLat[0], STORES);
     }
     return { feature: f, fips, name, usBest, allBest };
   });
+
 
   statusEl.remove();
 

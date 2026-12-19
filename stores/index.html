@@ -494,7 +494,7 @@ function nearestStore(lat, lon, pool) {
   }
 
   const width = 975;
-  const height = 695;
+  const height = 700;
 
   const projection = d3.geoAlbersUsa().scale(1300).translate([487.5, 305]);
   const path = d3.geoPath(projection);
@@ -609,10 +609,10 @@ function nearestStore(lat, lon, pool) {
     .attr("class", "state-border")
     .attr("d", path);
 
-  const hiTransform = "translate(-195, 95)";
-  countyPaths.filter(d => d.fips.startsWith("15")).attr("transform", hiTransform);
-  hatchPaths.filter(d => d.fips.startsWith("15")).attr("transform", hiTransform);
-
+const hiTransform = "translate(-165, 105)";
+countyPaths.filter(d => d.fips.startsWith("15")).attr("transform", hiTransform);
+hatchPaths.filter(d => d.fips.startsWith("15")).attr("transform", hiTransform);
+  
   function clusterStores(pool) {
     const projected = [];
     for (const s of pool) {
@@ -686,7 +686,7 @@ function nearestStore(lat, lon, pool) {
     pins.attr("transform", d => {
       const isHI = d.stores.some(s => s.city.endsWith(", HI"));
       return isHI
-        ? `translate(${d.x - 195},${d.y + 95})`
+        ? `translate(${d.x - 165},${d.y + 105})`
         : `translate(${d.x},${d.y})`;
     })
       .on("mousemove", (event, d) => {
@@ -700,6 +700,7 @@ function nearestStore(lat, lon, pool) {
         positionTooltip(event);
       })
       .on("mouseleave", () => { tooltipEl.style.display = "none"; });
+
 
     pins.select("rect")
       .attr("x", d => d.stores.length > 1 ? -6.5 : -4.5)

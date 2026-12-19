@@ -101,6 +101,16 @@
       #wrap { grid-template-columns: 1fr; }
       aside { border-left: 0; border-top: 1px solid var(--line); }
     }
+        #map svg { cursor: grab; }
+    #map svg:active { cursor: grabbing; }
+    #resetZoom {
+      position: absolute; top: 12px; right: 12px; z-index: 4;
+      background: var(--panel); color: var(--ink); border: 1px solid var(--line);
+      border-radius: 6px; padding: 5px 10px; font-size: 12px; font-family: inherit;
+      cursor: pointer; display: none; box-shadow: 0 4px 12px #0006;
+    }
+    #resetZoom:hover { border-color: var(--accent); color: #fff; }
+
   </style>
 </head>
 <body>
@@ -188,7 +198,7 @@
 
     <footer>
     <strong>Data &amp; method.</strong>
-    Locations include all official LEGO Brand Retail stores, LEGO/LEGOLAND Discovery Centers (yellow diamonds), and Mexican LEGO Certified Stores (partner Grupo Juguetrón) compiled from the LEGO.com store directory as of late 2026 (excluding Target shop-in-shops).
+    Locations include all official LEGO Brand Retail stores, LEGO/LEGOLAND Discovery Centers (yellow diamonds), and Mexican LEGO Certified Stores (partner Grupo Juguetrón) compiled from the LEGO.com store directory as of late 2026 (excluding Target shop-in-shops and airport locations).
     County boundaries come from U.S. Census TIGER/Line via <code>us-atlas</code> 10m. Distances are haversine statute miles from each county's geographic centroid using a 100-mile cutoff as a straight-line driving-range proxy (ignoring road networks, border wait times, and large-county population distribution).
     Diagonal hatching marks counties whose nearest store lies across the Canadian or Mexican border—notably Imperial County, CA (via Tijuana), northern New York and Vermont (via Montréal and Ottawa), and northeastern North Dakota (via Winnipeg).
     <p style="margin: 10px 0 0; font-size: 11px; opacity: 0.85;">
@@ -516,6 +526,11 @@ let us;
     .attr("aria-label", "U.S. Counties LEGO Store Accessibility Map");
 
   const defs = svg.append("defs");
+  const gRoot = svg.append("g");
+  const gCounties = gRoot.append("g");
+  const gHatch = gRoot.append("g").attr("class", "hatch");
+  const gStates = gRoot.append("g");
+  const gStores = gRoot.append("g");
 
   // Canada hatch (-45 deg)
   const patCA = defs.append("pattern")
@@ -715,6 +730,29 @@ let us;
 
   includeIntlEl.addEventListener("change", render);
   render();
+    const resetBtn = d3.select("#map")
+    .append("button")
+    .attr("id", "resetZoom")
+    .text("Reset zoom");
+
+  const zoom = d3.zoom()
+    .scaleExtent([1, 8])
+    .translateExtent([[0, 0], [width, height]])
+    .on("zoom", (event) => {
+      gRoot.attr("transform", event.transform);
+      // Keep stroke widths and pin sizes visually balanced when zooming in
+      const k = event.transform.k;
+      gCounties.selectAll("path").style("stroke-width", `${0.35 / k}px`);
+      gStates.selectAll("path").style("stroke-width", `${0.9 / k}px`);
+      resetBtn.style("display", k > 1.01 ? "block" : "none");
+    });
+
+  svg.call(zoom);
+
+  resetBtn.on("click", () => {
+    svg.transition().duration(350).call(zoom.transform, d3.zoomIdentity);
+  });
+
 })();
 </script>
 </body>

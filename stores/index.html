@@ -620,7 +620,8 @@ let us;
       }
       const cx = d3.mean(group, g => g.x);
       const cy = d3.mean(group, g => g.y);
-      clusters.push({ x: cx, y: cy, stores: group });
+      const isPureLdc = group.every(g => g.kind === "ldc");
+      clusters.push({ x: cx, y: cy, stores: group, isPureLdc });
     }
     return clusters;
   }

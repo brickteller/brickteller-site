@@ -423,16 +423,14 @@ function nearestStore(lat, lon, pool) {
   document.getElementById("nCA").textContent = caStores.length;
   document.getElementById("nMX").textContent = mxStores.length;
 
-   let us;
+let us;
   try {
-    const atlasUrl = "https://jsdelivr.net" + "us-atlas@3/counties-10m.json";
+    const atlasUrl = ["https:/", "cdn.jsdelivr.net", "npm", "us-atlas@3", "counties-10m.json"].join("/");
     us = await d3.json(atlasUrl);
   } catch (err) {
     statusEl.textContent = "Failed to load Census county boundaries: " + err.message;
     return;
   }
-
-
 
   const width = 975;
   const height = 610;

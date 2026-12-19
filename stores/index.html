@@ -177,7 +177,10 @@
           Overlapping stores (count on pin)
         </div>
       </div>
-
+        <div class="swatch">
+          <svg width="22" height="16"><polygon points="11,2 17,8 11,14 5,8" fill="#0055bf" stroke="#fff" stroke-width="1.2"/></svg>
+          Discovery Center (or cluster with LDC)
+        </div>
       <p class="note">Hover a county or pin for name, country, and distance. Overlapping pins (within ~8 map pixels) merge into one red square with the store count. Albers USA composite (Alaska &amp; Hawaii insets). Prairie Canada and central Mexico stores still count in distance even if their markers fall off this projection.</p>
     </aside>
   </div>
@@ -617,11 +620,12 @@ let us;
           used[j] = true;
           group.push(projected[j]);
         }
-      }
+      }      
       const cx = d3.mean(group, g => g.x);
       const cy = d3.mean(group, g => g.y);
-      const isPureLdc = group.every(g => g.kind === "ldc");
-      clusters.push({ x: cx, y: cy, stores: group, isPureLdc });
+      const hasLdc = group.some(g => g.kind === "ldc");
+      clusters.push({ x: cx, y: cy, stores: group, hasLdc });
+
     }
     return clusters;
   }
@@ -688,14 +692,15 @@ let us;
       })
       .on("mouseleave", () => { tooltipEl.style.display = "none"; });
 
-   pins.select("rect")
-     .attr("x", d => d.stores.length > 1 ? -6.5 : -4.5)
-     .attr("y", d => d.stores.length > 1 ? -6.5 : -4.5)
-     .attr("width", d => d.stores.length > 1 ? 13 : 9)
-     .attr("height", d => d.stores.length > 1 ? 13 : 9)
-     .attr("rx", 1.5)
-     .attr("transform", d => d.isPureLdc ? "rotate(45)" : null)
-     .style("fill", d => d.isPureLdc ? "#0055bf" : "#e3000b");
+    pins.select("rect")
+      .attr("x", d => d.stores.length > 1 ? -6.5 : -4.5)
+      .attr("y", d => d.stores.length > 1 ? -6.5 : -4.5)
+      .attr("width", d => d.stores.length > 1 ? 13 : 9)
+      .attr("height", d => d.stores.length > 1 ? 13 : 9)
+      .attr("rx", 1.5)
+      .attr("transform", d => (d.hasLdc && d.stores.length === 1) ? "rotate(45)" : null)
+      .style("fill", d => d.hasLdc ? "#0055bf" : "#e3000b");
+
 
     pins.select("text")
       .attr("font-size", 8.5)

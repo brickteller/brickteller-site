@@ -615,13 +615,16 @@ let us;
   countyPaths.filter(d => d.fips.startsWith("15")).attr("transform", hiTransform);
   hatchPaths.filter(d => d.fips.startsWith("15")).attr("transform", hiTransform);
   
-  function clusterStores(pool) {
+  let currentZoom = 1;
+
+  function clusterStores(pool, k = 1) {
     const projected = [];
     for (const s of pool) {
       if (s.country === "MX" && s.lat < 25.0) continue; // show northern MX pins only; all 36 still count
       const pt = projection([s.lon, s.lat]);
       if (pt) projected.push({ ...s, x: pt[0], y: pt[1] });
     }
+    const radius = 8 / k; // shrink merge threshold as user zooms in
     const clusters = [];
     const used = new Array(projected.length).fill(false);
     for (let i = 0; i < projected.length; i++) {
@@ -630,21 +633,20 @@ let us;
       const group = [projected[i]];
       for (let j = i + 1; j < projected.length; j++) {
         if (used[j]) continue;
-        if (Math.hypot(projected[i].x - projected[j].x, projected[i].y - projected[j].y) <= 8) {
+        if (Math.hypot(projected[i].x - projected[j].x, projected[i].y - projected[j].y) <= radius) {
           used[j] = true;
           group.push(projected[j]);
         }
-      }      
+      }
       const cx = d3.mean(group, g => g.x);
       const cy = d3.mean(group, g => g.y);
       const hasLdc = group.some(g => g.kind === "ldc");
       clusters.push({ x: cx, y: cy, stores: group, hasLdc });
-
     }
     return clusters;
   }
 
-  function render() {
+  function updateCounties() {
     const includeIntl = includeIntlEl.checked;
     let warmCount = 0;
     let intlCount = 0;
@@ -674,12 +676,16 @@ let us;
       if (d.allBest.store.country === "MX") return "url(#hatch-MX)";
       return "none";
     });
+  }
 
+  function renderPins(k = currentZoom) {
+    const includeIntl = includeIntlEl.checked;
     const activePool = includeIntl ? STORES : usStores;
-    const clusters = clusterStores(activePool);
+    const clusters = clusterStores(activePool, k);
+    const invScale = 1 / k; // keeps pins at constant screen size regardless of zoom
 
     const pins = gStores.selectAll("g.store")
-      .data(clusters, d => `${d.x.toFixed(1)},${d.y.toFixed(1)}`)
+      .data(clusters, d => `${d.x.toFixed(2)},${d.y.toFixed(2)},${d.stores.length}`)
       .join(enter => {
         const g = enter.append("g").attr("class", "store");
         g.append("rect");
@@ -690,9 +696,9 @@ let us;
     pins.attr("transform", d => {
       const isHI = d.stores.some(s => s.city.endsWith(", HI"));
       const isAK = d.stores.some(s => s.city.endsWith(", AK"));
-      if (isHI) return `translate(${d.x + 45},${d.y + 110})`;
-      if (isAK) return `translate(${d.x},${d.y + 110})`;
-      return `translate(${d.x},${d.y})`;
+      const px = isHI ? d.x + 45 : d.x;
+      const py = (isHI || isAK) ? d.y + 110 : d.y;
+      return `translate(${px},${py}) scale(${invScale})`;
     })
       .on("mousemove", (event, d) => {
         const rows = d.stores.map(s => {
@@ -720,26 +726,31 @@ let us;
       .attr("font-size", 8.5)
       .style("fill", d => d.hasLdc ? "#111" : "#fff")
       .text(d => d.stores.length > 1 ? d.stores.length : "");
+  }
 
+  function render() {
+    updateCounties();
+    renderPins(currentZoom);
   }
 
   includeIntlEl.addEventListener("change", render);
   render();
-    const resetBtn = d3.select("#map")
+
+  const resetBtn = d3.select("#map")
     .append("button")
     .attr("id", "resetZoom")
     .text("Reset zoom");
 
   const zoom = d3.zoom()
-    .scaleExtent([1, 8])
+    .scaleExtent([1, 12])
     .translateExtent([[0, 0], [width, height]])
     .on("zoom", (event) => {
       gRoot.attr("transform", event.transform);
-      // Keep stroke widths and pin sizes visually balanced when zooming in
-      const k = event.transform.k;
-      gCounties.selectAll("path").style("stroke-width", `${0.35 / k}px`);
-      gStates.selectAll("path").style("stroke-width", `${0.9 / k}px`);
-      resetBtn.style("display", k > 1.01 ? "block" : "none");
+      currentZoom = event.transform.k;
+      gCounties.selectAll("path").style("stroke-width", `${0.35 / currentZoom}px`);
+      gStates.selectAll("path").style("stroke-width", `${0.9 / currentZoom}px`);
+      renderPins(currentZoom);
+      resetBtn.style("display", currentZoom > 1.01 ? "block" : "none");
     });
 
   svg.call(zoom);
@@ -750,5 +761,6 @@ let us;
 
 })();
 </script>
+ 
 </body>
 </html>

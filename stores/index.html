@@ -120,7 +120,7 @@
       cursor: pointer; box-shadow: 0 4px 12px #0006;
     }
     .map-btn:hover { border-color: var(--accent); color: #fff; }
-    .easter-dot { fill: #2ecc71; stroke: #0b1014; stroke-width: 1.2; cursor: pointer; }
+    .easter-dot { fill: #a855f7; stroke: #0b1014; stroke-width: 1.2; cursor: pointer; }
     .user-dot { fill: #38bdf8; stroke: #fff; stroke-width: 1.8; }
 
   </style>
@@ -199,6 +199,10 @@
           Brand Retail / Certified Store
         </div>
         <div class="swatch">
+          <svg width="22" height="16"><circle cx="11" cy="8" r="4.8" fill="#00a651" stroke="#fff" stroke-width="1.2"/></svg>
+          LEGOLAND Resort Park
+        </div>
+        <div class="swatch">
           <svg width="22" height="16"><polygon points="11,2 17,8 11,14 5,8" fill="#ffd500" stroke="#111" stroke-width="1.2"/></svg>
           LEGO / LEGOLAND Discovery Center
         </div>
@@ -242,7 +246,6 @@ const STORES = [
   {name:"Fashion Valley", city:"San Diego, CA", lat:32.7678, lon:-117.1660, country:"US", kind:"brand"},
   {name:"Glendale Galleria", city:"Glendale, CA", lat:34.1463, lon:-118.2560, country:"US", kind:"brand"},
   {name:"Hillsdale Shopping Center", city:"San Mateo, CA", lat:37.5378, lon:-122.2980, country:"US", kind:"brand"},
-  {name:"LEGOLAND California Resort", city:"Carlsbad, CA", lat:33.1265, lon:-117.3110, country:"US", kind:"brand"},
   {name:"Los Cerritos Center", city:"Cerritos, CA", lat:33.8617, lon:-118.0933, country:"US", kind:"brand"},
   {name:"Ontario Mills", city:"Ontario, CA", lat:34.0745, lon:-117.5510, country:"US", kind:"brand"},
   {name:"Promenade at Temecula", city:"Temecula, CA", lat:33.5240, lon:-117.1540, country:"US", kind:"brand"},
@@ -267,7 +270,6 @@ const STORES = [
   {name:"Brandon Exchange", city:"Brandon, FL", lat:27.9390, lon:-82.3250, country:"US", kind:"brand"},
   {name:"Dadeland Mall", city:"Miami, FL", lat:25.6900, lon:-80.3110, country:"US", kind:"brand"},
   {name:"Disney Springs", city:"Lake Buena Vista, FL", lat:28.3700, lon:-81.5210, country:"US", kind:"brand"},
-  {name:"LEGOLAND Florida Resort", city:"Winter Haven, FL", lat:27.9890, lon:-81.6910, country:"US", kind:"brand"},
   {name:"Sawgrass Mills", city:"Sunrise, FL", lat:26.1490, lon:-80.3220, country:"US", kind:"brand"},
   {name:"St. Johns Town Center", city:"Jacksonville, FL", lat:30.2600, lon:-81.5280, country:"US", kind:"brand"},
   {name:"Town Center at Boca Raton", city:"Boca Raton, FL", lat:26.3650, lon:-80.1330, country:"US", kind:"brand"},
@@ -388,6 +390,11 @@ const STORES = [
   {name:"Westfield Southcenter", city:"Tukwila, WA", lat:47.4590, lon:-122.2580, country:"US", kind:"brand"},
   {name:"Hilldale Shopping Center", city:"Madison, WI", lat:43.0750, lon:-89.4520, country:"US", kind:"brand"},
   {name:"Mayfair Mall", city:"Wauwatosa, WI", lat:43.0640, lon:-88.0440, country:"US", kind:"brand"},
+
+  /* ==================== UNITED STATES: LEGOLAND RESORTS ==================== */
+  {name:"LEGOLAND California Resort", city:"Carlsbad, CA", lat:33.1265, lon:-117.3110, country:"US", kind:"park"},
+  {name:"LEGOLAND Florida Resort", city:"Winter Haven, FL", lat:27.9890, lon:-81.6910, country:"US", kind:"park"},
+  {name:"LEGOLAND New York Resort", city:"Goshen, NY", lat:41.3845, lon:-74.3168, country:"US", kind:"park"},
 
   /* ==================== UNITED STATES: DISCOVERY CENTERS ==================== */
   {name:"LEGOLAND Discovery Center Arizona", city:"Tempe, AZ", lat:33.3831, lon:-111.9667, country:"US", kind:"ldc"},
@@ -608,13 +615,19 @@ let us;
     tooltipEl.style.top = `${y}px`;
   }
 
+  function kindText(kind) {
+    if (kind === "park") return "LEGOLAND Resort";
+    if (kind === "ldc") return "Discovery Center";
+    if (kind === "certified") return "Certified Store";
+    return "LEGO Brand Retail";
+  }
+
   function showCountyTip(event, d) {
     const includeIntl = includeIntlEl.checked;
     const active = includeIntl ? d.allBest : d.usBest;
     if (!active.store) return;
     const cCode = active.store.country;
     const badgeClass = cCode === "CA" ? "badge-ca" : cCode === "MX" ? "badge-mx" : "badge-us";
-    const kindLabel = active.store.kind === "certified" ? "Certified Store" : "LEGO Store";
     let extra = "";
     if (includeIntl && cCode !== "US" && d.usBest.store) {
       extra = `<div class="muted" style="margin-top:4px;font-size:11.5px;">Nearest U.S.: ${d.usBest.store.name} (${d.usBest.dist.toFixed(1)} mi)</div>`;
@@ -625,12 +638,13 @@ let us;
         <span class="badge ${badgeClass}">${cCode}</span>
         ${active.store.name} <span class="muted">(${active.store.city})</span>
       </div>
-      <div class="muted">${kindLabel} · <b>${active.dist.toFixed(1)} mi</b></div>
+      <div class="muted">${kindText(active.store.kind)} · <b>${active.dist.toFixed(1)} mi</b></div>
       ${extra}
     `;
     tooltipEl.style.display = "block";
     positionTooltip(event);
   }
+
 
   const countyPaths = gCounties.selectAll("path")
     .data(countyData)
@@ -682,10 +696,12 @@ let us;
           group.push(projected[j]);
         }
       }
-      const cx = d3.mean(group, g => g.x);
-      const cy = d3.mean(group, g => g.y);
-      const hasLdc = group.some(g => g.kind === "ldc");
-      clusters.push({ x: cx, y: cy, stores: group, hasLdc });
+   const cx = d3.mean(group, g => g.x);
+   const cy = d3.mean(group, g => g.y);
+   const hasPark = group.some(g => g.kind === "park");
+   const hasLdc = group.some(g => g.kind === "ldc");
+   clusters.push({ x: cx, y: cy, stores: group, hasPark, hasLdc });
+
     }
     return clusters;
   }
@@ -737,40 +753,39 @@ let us;
         return g;
       });
 
-    pins.attr("transform", d => {
-      const isHI = d.stores.some(s => s.city.endsWith(", HI"));
-      const isAK = d.stores.some(s => s.city.endsWith(", AK"));
-      const px = isHI ? d.x + 45 : d.x;
-      const py = (isHI || isAK) ? d.y + 110 : d.y;
-      return `translate(${px},${py}) scale(${invScale})`;
-    })
-      .on("mousemove", (event, d) => {
-        const rows = d.stores.map(s => {
-          const badgeClass = s.country === "CA" ? "badge-ca" : s.country === "MX" ? "badge-mx" : "badge-us";
-          const tag = s.kind === "ldc" ? " [LDC]" : "";
-          return `<div><span class="badge ${badgeClass}">${s.country}</span><b>${s.name}</b>${tag} <span class="muted">(${s.city})</span></div>`;
-        }).join("");
-        tooltipEl.innerHTML = rows;
-        tooltipEl.style.display = "block";
-        positionTooltip(event);
-      })
-      .on("mouseleave", () => { tooltipEl.style.display = "none"; });
+ pins.attr("transform", d => {
+   const isHI = d.stores.some(s => s.city.endsWith(", HI"));
+   const isAK = d.stores.some(s => s.city.endsWith(", AK"));
+   const px = isHI ? d.x + 45 : d.x;
+   const py = (isHI || isAK) ? d.y + 110 : d.y;
+   return `translate(${px},${py}) scale(${invScale})`;
+ })
+   .on("mousemove", (event, d) => {
+     const rows = d.stores.map(s => {
+       const badgeClass = s.country === "CA" ? "badge-ca" : s.country === "MX" ? "badge-mx" : "badge-us";
+       const tag = s.kind === "park" ? " [Park]" : s.kind === "ldc" ? " [LDC]" : "";
+       return `<div><span class="badge ${badgeClass}">${s.country}</span><b>${s.name}</b>${tag} <span class="muted">(${s.city})</span></div>`;
+     }).join("");
+     tooltipEl.innerHTML = rows;
+     tooltipEl.style.display = "block";
+     positionTooltip(event);
+   })
+   .on("mouseleave", () => { tooltipEl.style.display = "none"; });
 
-    pins.select("rect")
-      .attr("x", d => d.stores.length > 1 ? -6.5 : -4.5)
-      .attr("y", d => d.stores.length > 1 ? -6.5 : -4.5)
-      .attr("width", d => d.stores.length > 1 ? 13 : 9)
-      .attr("height", d => d.stores.length > 1 ? 13 : 9)
-      .attr("rx", 1.5)
-      .attr("transform", d => (d.hasLdc && d.stores.length === 1) ? "rotate(45)" : null)
-      .style("fill", d => d.hasLdc ? "#ffd500" : "#e3000b")
-      .style("stroke", d => d.hasLdc ? "#111" : "#fff");
+ pins.select("rect")
+   .attr("x", d => d.stores.length > 1 ? -6.5 : -4.5)
+   .attr("y", d => d.stores.length > 1 ? -6.5 : -4.5)
+   .attr("width", d => d.stores.length > 1 ? 13 : 9)
+   .attr("height", d => d.stores.length > 1 ? 13 : 9)
+   .attr("rx", d => d.hasPark ? (d.stores.length > 1 ? 6.5 : 4.5) : 1.5)
+   .attr("transform", d => (!d.hasPark && d.hasLdc && d.stores.length === 1) ? "rotate(45)" : null)
+   .style("fill", d => d.hasPark ? "#00a651" : d.hasLdc ? "#ffd500" : "#e3000b")
+   .style("stroke", d => (!d.hasPark && d.hasLdc) ? "#111" : "#fff");
 
-    pins.select("text")
-      .attr("font-size", 8.5)
-      .style("fill", d => d.hasLdc ? "#111" : "#fff")
-      .text(d => d.stores.length > 1 ? d.stores.length : "");
-  }
+ pins.select("text")
+   .attr("font-size", 8.5)
+   .style("fill", d => (!d.hasPark && d.hasLdc) ? "#111" : "#fff")
+   .text(d => d.stores.length > 1 ? d.stores.length : "");
 
   function render() {
     updateCounties();

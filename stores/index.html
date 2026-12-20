@@ -153,12 +153,13 @@
           <small>Uncheck to measure U.S. Brand Retail only. Hatch and international markers hide when off.</small>
         </label>
       </div>
-      <div class="toggle-row">
-        <input type="checkbox" id="showEaster" checked />
-        <label for="showEaster">Show LEGO-themed towns (without stores)
-          <small>Lego (WV), Brick (NJ), and Denmark (ME, NY, SC, WI).</small>
-        </label>
-      </div>
+   <div class="toggle-row">
+     <input type="checkbox" id="showEaster" checked />
+     <label for="showEaster">Show LEGO-themed towns &amp; landmarks
+       <small>Lego (WV), Brick (NJ), Brickerville (PA), Belville (NC), Denmark (4×), Heart Lake (4×), LEGO facilities &amp; museum.</small>
+     </label>
+   </div>
+
 
       <div class="group">
         <h2>Within 100 miles (warm)</h2>
@@ -442,13 +443,26 @@ const STORES = [
 ];
 
 const EASTER_TOWNS = [
-  { name: "Lego, WV", note: "Unincorporated community in Raleigh County.  Visit on Google Maps; someone already stole their road signs.", lat: 37.6584, lon: -81.3001 },
+  { name: "Lego, WV", note: "Unincorporated community in Raleigh County. Visit on Google Maps; someone already stole their road signs.", lat: 37.6584, lon: -81.3001 },
   { name: "Brick Township, NJ", note: "Ocean County (named for ironworks founder Joseph Brick)", lat: 40.0583, lon: -74.1371 },
+  { name: "Brickerville, PA", note: "Unincorporated village in Lancaster County", lat: 40.2258, lon: -76.3025 },
+  { name: "Belville, NC", note: "Town in Brunswick County (exact match for the classic LEGO Belville theme)", lat: 34.2189, lon: -77.9975 },
   { name: "Denmark, ME", note: "Town in Oxford County", lat: 43.9706, lon: -70.8034 },
   { name: "Denmark, SC", note: "City in Bamberg County", lat: 33.3227, lon: -81.1423 },
   { name: "Denmark, NY", note: "Town in Lewis County", lat: 43.9145, lon: -75.6030 },
-  { name: "Denmark, WI", note: "Village in Brown County", lat: 44.3497, lon: -87.8287 }
+  { name: "Denmark, WI", note: "Village in Brown County", lat: 44.3497, lon: -87.8287 },
+  { name: "Toy and Plastic Brick Museum (Bellaire, OH)", note: "The \"Unofficial LEGO Museum\" housed in a former school at 4597 Noble St. (seasonal hours, typically May–September)", lat: 40.0285, lon: -80.7402 },
+  { name: "LEGO Manufacturing Virginia (Chesterfield County, VA)", note: "LEGO's $1B+ carbon-neutral U.S. manufacturing facility in Meadowville Technology Park (uses a Chester, VA mailing address, though located east of the Chester CDP boundary)", lat: 37.3601, lon: -77.3291 },
+  { name: "LEGO Temporary Packing Facility (South Chesterfield, VA)", note: "264,000 sq ft external packaging site and visitor center in Walthall Interchange Industrial Park ahead of the Meadowville factory opening", lat: 37.3111, lon: -77.3818 },
+  { name: "LEGO BrickLink, Inc. (Irvine, CA)", note: "BrickLink's U.S. operational headquarters in the Irvine Spectrum business district (operating here through July 2027 ahead of its relocation to Denmark)", lat: 33.6534, lon: -117.7478 },
+  { name: "LEGO Systems, Inc. (Enfield, CT)", note: "Former U.S. headquarters and manufacturing campus for nearly 50 years (1973–2026)", lat: 42.0085, lon: -72.5163 },
+  { name: "LEGO Boston Hub (Boston, MA)", note: "Americas regional headquarters at The Lyrik in Back Bay", lat: 42.3475, lon: -71.0872 },
+  { name: "Heart Lake, WY", note: "Backcountry lake in Yellowstone National Park (closest real-world match to Heartlake City)", lat: 44.2678, lon: -110.4889 },
+  { name: "Heart Lake, NY", note: "Iconic trailhead lake in the Adirondack High Peaks near Lake Placid", lat: 44.1824, lon: -73.9681 },
+  { name: "Heart Lake, CA", note: "Alpine lake near Lassen Volcanic National Park in Shasta County", lat: 40.4519, lon: -121.5745 },
+  { name: "Heart Lake, MN", note: "Near the headwaters of the Mississippi River in Clearwater County", lat: 47.2590, lon: -95.3051}
 ];
+
 
 const STATE_FIPS = {
   "01":"AL","02":"AK","04":"AZ","05":"AR","06":"CA","08":"CO","09":"CT","10":"DE",
@@ -771,19 +785,22 @@ let us;
     .attr("id", "resetZoom")
     .text("Reset zoom");
 
-  const zoom = d3.zoom()
-    .scaleExtent([1, 12])
-    .translateExtent([[0, 0], [width, height]])
-    .on("zoom", (event) => {
-      gRoot.attr("transform", event.transform);
-      currentZoom = event.transform.k;
-      gCounties.selectAll("path").style("stroke-width", `${0.35 / currentZoom}px`);
-      gStates.selectAll("path").style("stroke-width", `${0.9 / currentZoom}px`);
-      renderPins(currentZoom);
-      resetBtn.style("display", currentZoom > 1.01 ? "block" : "none");
-      renderEaster(currentZoom);
-      gUser.selectAll("circle.user-dot").attr("r", 5.5 / currentZoom);
-    });
+const zoom = d3.zoom()
+  .scaleExtent([1, 12])
+  .translateExtent([[0, 0], [width, height]])
+  .on("zoom", (event) => {
+    gRoot.attr("transform", event.transform);
+    currentZoom = event.transform.k;
+    gCounties.selectAll("path").style("stroke-width", `${0.35 / currentZoom}px`);
+    gStates.selectAll("path").style("stroke-width", `${0.9 / currentZoom}px`);
+    renderPins(currentZoom);
+    renderEaster(currentZoom);
+    gUser.selectAll("circle.user-dot")
+      .attr("r", 5.5 / currentZoom)
+      .style("stroke-width", `${1.8 / currentZoom}px`);
+    resetBtn.style("display", currentZoom > 1.01 ? "block" : "none");
+  });
+
 
   svg.call(zoom);
 const showEasterEl = document.getElementById("showEaster");

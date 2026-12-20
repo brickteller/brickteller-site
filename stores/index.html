@@ -110,6 +110,18 @@
       cursor: pointer; display: none; box-shadow: 0 4px 12px #0006;
     }
     #resetZoom:hover { border-color: var(--accent); color: #fff; }
+    .map-controls {
+      position: absolute; top: 12px; right: 12px; z-index: 4;
+      display: flex; gap: 8px;
+    }
+    .map-btn {
+      background: var(--panel); color: var(--ink); border: 1px solid var(--line);
+      border-radius: 6px; padding: 6px 10px; font-size: 12px; font-family: inherit;
+      cursor: pointer; box-shadow: 0 4px 12px #0006;
+    }
+    .map-btn:hover { border-color: var(--accent); color: #fff; }
+    .easter-dot { fill: #2ecc71; stroke: #0b1014; stroke-width: 1.2; cursor: pointer; }
+    .user-dot { fill: #38bdf8; stroke: #fff; stroke-width: 1.8; }
 
   </style>
 </head>
@@ -141,6 +153,13 @@
           <small>Uncheck to measure U.S. Brand Retail only. Hatch and international markers hide when off.</small>
         </label>
       </div>
+      <div class="toggle-row">
+        <input type="checkbox" id="showEaster" checked />
+        <label for="showEaster">Show LEGO-themed towns (without stores)
+          <small>Lego (WV), Brick (NJ), and Denmark (ME, NY, SC, WI).</small>
+        </label>
+      </div>
+
       <div class="group">
         <h2>Within 100 miles (warm)</h2>
         <p>Closer → darker red / orange</p>
@@ -422,6 +441,15 @@ const STORES = [
   {name:"La Isla Cancún", city:"Cancún, QROO, MX", lat:21.1125, lon:-86.7644, country:"MX", kind:"certified"}
 ];
 
+const EASTER_TOWNS = [
+  { name: "Lego, WV", note: "Unincorporated community in Raleigh County.  Visit on Google Maps; someone already stole their road signs.", lat: 37.6584, lon: -81.3001 },
+  { name: "Brick Township, NJ", note: "Ocean County (named for ironworks founder Joseph Brick)", lat: 40.0583, lon: -74.1371 },
+  { name: "Denmark, ME", note: "Town in Oxford County", lat: 43.9706, lon: -70.8034 },
+  { name: "Denmark, SC", note: "City in Bamberg County", lat: 33.3227, lon: -81.1423 },
+  { name: "Denmark, NY", note: "Town in Lewis County", lat: 43.9145, lon: -75.6030 },
+  { name: "Denmark, WI", note: "Village in Brown County", lat: 44.3497, lon: -87.8287 }
+];
+
 const STATE_FIPS = {
   "01":"AL","02":"AK","04":"AZ","05":"AR","06":"CA","08":"CO","09":"CT","10":"DE",
   "11":"DC","12":"FL","13":"GA","15":"HI","16":"ID","17":"IL","18":"IN","19":"IA",
@@ -531,6 +559,8 @@ let us;
   const gHatch = gRoot.append("g").attr("class", "hatch");
   const gStates = gRoot.append("g");
   const gStores = gRoot.append("g");
+  const gEaster = gRoot.append("g");
+  const gUser = gRoot.append("g");
 
   // Canada hatch (-45 deg)
   const patCA = defs.append("pattern")
@@ -751,9 +781,107 @@ let us;
       gStates.selectAll("path").style("stroke-width", `${0.9 / currentZoom}px`);
       renderPins(currentZoom);
       resetBtn.style("display", currentZoom > 1.01 ? "block" : "none");
+      renderEaster(currentZoom);
+      gUser.selectAll("circle.user-dot").attr("r", 5.5 / currentZoom);
     });
 
   svg.call(zoom);
+const showEasterEl = document.getElementById("showEaster");
+
+function renderEaster(k = currentZoom) {
+  const visible = showEasterEl && showEasterEl.checked;
+  const pool = includeIntlEl.checked ? STORES : usStores;
+  const data = visible ? EASTER_TOWNS.map(t => {
+    const pt = projection([t.lon, t.lat]);
+    const best = nearestStore(t.lat, t.lon, pool);
+    return pt ? { ...t, x: pt[0], y: pt[1], best } : null;
+  }).filter(Boolean) : [];
+
+  const dots = gEaster.selectAll("circle.easter-dot")
+    .data(data, d => d.name)
+    .join("circle")
+    .attr("class", "easter-dot")
+    .attr("cx", d => d.x)
+    .attr("cy", d => d.y)
+    .attr("r", 4.5 / k)
+    .style("stroke-width", `${1.2 / k}px`)
+    .on("mousemove", (event, d) => {
+      tooltipEl.innerHTML = `
+        <div><b>${d.name}</b></div>
+        <div class="muted" style="font-size:11.5px;">${d.note}</div>
+        <div style="margin-top:3px;">Nearest: <b>${d.best.store.name}</b> (${d.best.dist.toFixed(1)} mi)</div>
+      `;
+      tooltipEl.style.display = "block";
+      positionTooltip(event);
+    })
+    .on("mouseleave", () => { tooltipEl.style.display = "none"; });
+}
+
+if (showEasterEl) {
+  showEasterEl.addEventListener("change", () => renderEaster(currentZoom));
+}
+renderEaster(1);
+
+// Replace standalone resetBtn with a control bar containing Locate + Reset
+d3.select("#resetZoom").remove();
+const ctrlBar = d3.select("#map").append("div").attr("class", "map-controls");
+const locateBtn = ctrlBar.append("button").attr("class", "map-btn").text("Center on my location");
+const resetBtn = ctrlBar.append("button").attr("id", "resetZoom").attr("class", "map-btn").style("display", "none").text("Reset zoom");
+
+locateBtn.on("click", () => {
+  if (!navigator.geolocation) {
+    alert("Geolocation is not supported by your browser.");
+    return;
+  }
+  locateBtn.textContent = "Locating…";
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      locateBtn.textContent = "Center on my location";
+      const { latitude, longitude } = pos.coords;
+      const pt = projection([longitude, latitude]);
+      if (!pt) {
+        alert("Your location is outside the U.S. map projection.");
+        return;
+      }
+      const pool = includeIntlEl.checked ? STORES : usStores;
+      const best = nearestStore(latitude, longitude, pool);
+
+      gUser.selectAll("circle.user-dot")
+        .data([{ x: pt[0], y: pt[1], best }])
+        .join("circle")
+        .attr("class", "user-dot")
+        .attr("cx", d => d.x)
+        .attr("cy", d => d.y)
+        .attr("r", 5.5 / currentZoom)
+        .on("mousemove", (event, d) => {
+          tooltipEl.innerHTML = `
+            <div><b>Your Location</b></div>
+            <div>Nearest: <b>${d.best.store.name}</b> (${d.best.dist.toFixed(1)} mi)</div>
+          `;
+          tooltipEl.style.display = "block";
+          positionTooltip(event);
+        })
+        .on("mouseleave", () => { tooltipEl.style.display = "none"; });
+
+      const targetScale = 4.5;
+      const tx = width / 2 - pt[0] * targetScale;
+      const ty = height / 2 - pt[1] * targetScale;
+      svg.transition().duration(650).call(
+        zoom.transform,
+        d3.zoomIdentity.translate(tx, ty).scale(targetScale)
+      );
+    },
+    (err) => {
+      locateBtn.textContent = "Center on my location";
+      alert("Could not get location: " + err.message);
+    },
+    { enableHighAccuracy: false, timeout: 8000 }
+  );
+});
+
+resetBtn.on("click", () => {
+  svg.transition().duration(350).call(zoom.transform, d3.zoomIdentity);
+});
 
   resetBtn.on("click", () => {
     svg.transition().duration(350).call(zoom.transform, d3.zoomIdentity);

@@ -147,18 +147,19 @@
       <div id="tooltip"></div>
     </div>
     <aside>
-      <div class="toggle-row">
-        <input type="checkbox" id="includeIntl" checked />
-        <label for="includeIntl">Count Canada &amp; Mexico stores
-          <small>Uncheck to measure U.S. Brand Retail only. Hatch and international markers hide when off.</small>
-        </label>
-      </div>
-   <div class="toggle-row">
-     <input type="checkbox" id="showEaster" checked />
-     <label for="showEaster">Show LEGO-themed towns &amp; landmarks
-       <small>Lego (WV), Brick (NJ), Brickerville (PA), Belville (NC), Denmark (4×), Heart Lake (4×), LEGO facilities &amp; museum.</small>
-     </label>
-   </div>
+    <div class="toggle-row">
+      <input type="checkbox" id="includeIntl" checked /> 
+      <label for="includeIntl">Count Canada &amp; Mexico stores
+        <small>Uncheck to measure U.S. Brand Retail only. Hatch and international markers hide when off.</small>
+      </label>
+    </div> 
+    <div class="toggle-row">
+      <input type="checkbox" id="showEaster" checked />
+      <label for="showEaster">Show LEGO curiosities &amp; Easter eggs
+        <small>Themed towns, LEGO facilities, museums &amp; permanent brick landmarks.</small>
+      </label>
+    </div>
+
 
 
       <div class="group">
@@ -449,7 +450,10 @@ const EASTER_TOWNS = [
   { name: "Heart Lake, WY", note: "Backcountry lake in Yellowstone National Park (closest real-world match to Heartlake City)", lat: 44.2678, lon: -110.4889 },
   { name: "Heart Lake, NY", note: "Iconic trailhead lake in the Adirondack High Peaks near Lake Placid", lat: 44.1824, lon: -73.9681 },
   { name: "Heart Lake, CA", note: "Alpine lake near Lassen Volcanic National Park in Shasta County", lat: 40.4519, lon: -121.5745 },
-  { name: "Heart Lake, MN", note: "Near the headwaters of the Mississippi River in Clearwater County", lat: 47.2590, lon: -95.3051}
+  { name: "Heart Lake, MN", note: "Near the headwaters of the Mississippi River in Clearwater County", lat: 47.2590, lon: -95.3051},
+  { name: "SEE Science Center (Manchester, NH)", note: "Home of the permanent 3-million-brick LEGO Millyard Project (1:55 scale), designed and built with LEGO Design Master Jamie Berard", lat: 42.9868, lon: -71.4666 },
+  { name: "LEGO RMS Queen Mary (Long Beach, CA)", note: "26-foot, 250,000-brick model built by LEGO Certified Professional Ryan McNaught, displayed aboard the historic ocean liner", lat: 33.7526, lon: -118.1903 },
+  { name: "Space Needle LEGO Model (Seattle, WA)", note: "13-foot-tall, 57,000-brick replica displayed inside the Space Needle", lat: 47.6205, lon: -122.3493 }
 ];
 
 

@@ -742,7 +742,7 @@ let us;
     const includeIntl = includeIntlEl.checked;
     const activePool = includeIntl ? STORES : usStores;
     const clusters = clusterStores(activePool, k);
-    const invScale = 1 / k; // keeps pins at constant screen size regardless of zoom
+    const invScale = 1 / k;
 
     const pins = gStores.selectAll("g.store")
       .data(clusters, d => `${d.x.toFixed(2)},${d.y.toFixed(2)},${d.stores.length}`)
@@ -753,167 +753,156 @@ let us;
         return g;
       });
 
- pins.attr("transform", d => {
-   const isHI = d.stores.some(s => s.city.endsWith(", HI"));
-   const isAK = d.stores.some(s => s.city.endsWith(", AK"));
-   const px = isHI ? d.x + 45 : d.x;
-   const py = (isHI || isAK) ? d.y + 110 : d.y;
-   return `translate(${px},${py}) scale(${invScale})`;
- })
-   .on("mousemove", (event, d) => {
-     const rows = d.stores.map(s => {
-       const badgeClass = s.country === "CA" ? "badge-ca" : s.country === "MX" ? "badge-mx" : "badge-us";
-       const tag = s.kind === "park" ? " [Park]" : s.kind === "ldc" ? " [LDC]" : "";
-       return `<div><span class="badge ${badgeClass}">${s.country}</span><b>${s.name}</b>${tag} <span class="muted">(${s.city})</span></div>`;
-     }).join("");
-     tooltipEl.innerHTML = rows;
-     tooltipEl.style.display = "block";
-     positionTooltip(event);
-   })
-   .on("mouseleave", () => { tooltipEl.style.display = "none"; });
+    pins.attr("transform", d => {
+      const isHI = d.stores.some(s => s.city.endsWith(", HI"));
+      const isAK = d.stores.some(s => s.city.endsWith(", AK"));
+      const px = isHI ? d.x + 45 : d.x;
+      const py = (isHI || isAK) ? d.y + 110 : d.y;
+      return `translate(${px},${py}) scale(${invScale})`;
+    })
+      .on("mousemove", (event, d) => {
+        const rows = d.stores.map(s => {
+          const badgeClass = s.country === "CA" ? "badge-ca" : s.country === "MX" ? "badge-mx" : "badge-us";
+          const tag = s.kind === "park" ? " [Park]" : s.kind === "ldc" ? " [LDC]" : "";
+          return `<div><span class="badge ${badgeClass}">${s.country}</span><b>${s.name}</b>${tag} <span class="muted">(${s.city})</span></div>`;
+        }).join("");
+        tooltipEl.innerHTML = rows;
+        tooltipEl.style.display = "block";
+        positionTooltip(event);
+      })
+      .on("mouseleave", () => { tooltipEl.style.display = "none"; });
 
- pins.select("rect")
-   .attr("x", d => d.stores.length > 1 ? -6.5 : -4.5)
-   .attr("y", d => d.stores.length > 1 ? -6.5 : -4.5)
-   .attr("width", d => d.stores.length > 1 ? 13 : 9)
-   .attr("height", d => d.stores.length > 1 ? 13 : 9)
-   .attr("rx", d => d.hasPark ? (d.stores.length > 1 ? 6.5 : 4.5) : 1.5)
-   .attr("transform", d => (!d.hasPark && d.hasLdc && d.stores.length === 1) ? "rotate(45)" : null)
-   .style("fill", d => d.hasPark ? "#00a651" : d.hasLdc ? "#ffd500" : "#e3000b")
-   .style("stroke", d => (!d.hasPark && d.hasLdc) ? "#111" : "#fff");
+    pins.select("rect")
+      .attr("x", d => d.stores.length > 1 ? -6.5 : -4.5)
+      .attr("y", d => d.stores.length > 1 ? -6.5 : -4.5)
+      .attr("width", d => d.stores.length > 1 ? 13 : 9)
+      .attr("height", d => d.stores.length > 1 ? 13 : 9)
+      .attr("rx", d => d.hasPark ? (d.stores.length > 1 ? 6.5 : 4.5) : 1.5)
+      .attr("transform", d => (!d.hasPark && d.hasLdc && d.stores.length === 1) ? "rotate(45)" : null)
+      .style("fill", d => d.hasPark ? "#00a651" : d.hasLdc ? "#ffd500" : "#e3000b")
+      .style("stroke", d => (!d.hasPark && d.hasLdc) ? "#111" : "#fff");
 
- pins.select("text")
-   .attr("font-size", 8.5)
-   .style("fill", d => (!d.hasPark && d.hasLdc) ? "#111" : "#fff")
-   .text(d => d.stores.length > 1 ? d.stores.length : "");
+    pins.select("text")
+      .attr("font-size", 8.5)
+      .style("fill", d => (!d.hasPark && d.hasLdc) ? "#111" : "#fff")
+      .text(d => d.stores.length > 1 ? d.stores.length : "");
+  }
+
+  const showEasterEl = document.getElementById("showEaster");
+
+  function renderEaster(k = currentZoom) {
+    const visible = showEasterEl && showEasterEl.checked;
+    const pool = includeIntlEl.checked ? STORES : usStores;
+    const data = visible ? EASTER_TOWNS.map(t => {
+      const pt = projection([t.lon, t.lat]);
+      const best = nearestStore(t.lat, t.lon, pool);
+      return pt ? { ...t, x: pt[0], y: pt[1], best } : null;
+    }).filter(Boolean) : [];
+
+    gEaster.selectAll("circle.easter-dot")
+      .data(data, d => d.name)
+      .join("circle")
+      .attr("class", "easter-dot")
+      .attr("cx", d => d.x)
+      .attr("cy", d => d.y)
+      .attr("r", 4.5 / k)
+      .style("stroke-width", `${1.2 / k}px`)
+      .on("mousemove", (event, d) => {
+        tooltipEl.innerHTML = `
+          <div><b>${d.name}</b></div>
+          <div class="muted" style="font-size:11.5px;">${d.note}</div>
+          <div style="margin-top:3px;">Nearest: <b>${d.best.store.name}</b> (${d.best.dist.toFixed(1)} mi)</div>
+        `;
+        tooltipEl.style.display = "block";
+        positionTooltip(event);
+      })
+      .on("mouseleave", () => { tooltipEl.style.display = "none"; });
+  }
 
   function render() {
     updateCounties();
     renderPins(currentZoom);
+    renderEaster(currentZoom);
   }
 
   includeIntlEl.addEventListener("change", render);
+  if (showEasterEl) {
+    showEasterEl.addEventListener("change", () => renderEaster(currentZoom));
+  }
   render();
 
-  const resetBtn = d3.select("#map")
-    .append("button")
-    .attr("id", "resetZoom")
-    .text("Reset zoom");
+  const ctrlBar = d3.select("#map").append("div").attr("class", "map-controls");
+  const locateBtn = ctrlBar.append("button").attr("class", "map-btn").text("Center on my location");
+  const resetBtn = ctrlBar.append("button").attr("id", "resetZoom").attr("class", "map-btn").style("display", "none").text("Reset zoom");
 
-const zoom = d3.zoom()
-  .scaleExtent([1, 12])
-  .translateExtent([[0, 0], [width, height]])
-  .on("zoom", (event) => {
-    gRoot.attr("transform", event.transform);
-    currentZoom = event.transform.k;
-    gCounties.selectAll("path").style("stroke-width", `${0.35 / currentZoom}px`);
-    gStates.selectAll("path").style("stroke-width", `${0.9 / currentZoom}px`);
-    renderPins(currentZoom);
-    renderEaster(currentZoom);
-    gUser.selectAll("circle.user-dot")
-      .attr("r", 5.5 / currentZoom)
-      .style("stroke-width", `${1.8 / currentZoom}px`);
-    resetBtn.style("display", currentZoom > 1.01 ? "block" : "none");
-  });
-
+  const zoom = d3.zoom()
+    .scaleExtent([1, 12])
+    .translateExtent([[0, 0], [width, height]])
+    .on("zoom", (event) => {
+      gRoot.attr("transform", event.transform);
+      currentZoom = event.transform.k;
+      gCounties.selectAll("path").style("stroke-width", `${0.35 / currentZoom}px`);
+      gStates.selectAll("path").style("stroke-width", `${0.9 / currentZoom}px`);
+      renderPins(currentZoom);
+      renderEaster(currentZoom);
+      gUser.selectAll("circle.user-dot")
+        .attr("r", 5.5 / currentZoom)
+        .style("stroke-width", `${1.8 / currentZoom}px`);
+      resetBtn.style("display", currentZoom > 1.01 ? "block" : "none");
+    });
 
   svg.call(zoom);
-const showEasterEl = document.getElementById("showEaster");
 
-function renderEaster(k = currentZoom) {
-  const visible = showEasterEl && showEasterEl.checked;
-  const pool = includeIntlEl.checked ? STORES : usStores;
-  const data = visible ? EASTER_TOWNS.map(t => {
-    const pt = projection([t.lon, t.lat]);
-    const best = nearestStore(t.lat, t.lon, pool);
-    return pt ? { ...t, x: pt[0], y: pt[1], best } : null;
-  }).filter(Boolean) : [];
+  locateBtn.on("click", () => {
+    if (!navigator.geolocation) {
+      alert("Geolocation is not supported by your browser.");
+      return;
+    }
+    locateBtn.textContent = "Locating…";
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        locateBtn.textContent = "Center on my location";
+        const { latitude, longitude } = pos.coords;
+        const pt = projection([longitude, latitude]);
+        if (!pt) {
+          alert("Your location is outside the U.S. map projection.");
+          return;
+        }
+        const pool = includeIntlEl.checked ? STORES : usStores;
+        const best = nearestStore(latitude, longitude, pool);
 
-  const dots = gEaster.selectAll("circle.easter-dot")
-    .data(data, d => d.name)
-    .join("circle")
-    .attr("class", "easter-dot")
-    .attr("cx", d => d.x)
-    .attr("cy", d => d.y)
-    .attr("r", 4.5 / k)
-    .style("stroke-width", `${1.2 / k}px`)
-    .on("mousemove", (event, d) => {
-      tooltipEl.innerHTML = `
-        <div><b>${d.name}</b></div>
-        <div class="muted" style="font-size:11.5px;">${d.note}</div>
-        <div style="margin-top:3px;">Nearest: <b>${d.best.store.name}</b> (${d.best.dist.toFixed(1)} mi)</div>
-      `;
-      tooltipEl.style.display = "block";
-      positionTooltip(event);
-    })
-    .on("mouseleave", () => { tooltipEl.style.display = "none"; });
-}
+        gUser.selectAll("circle.user-dot")
+          .data([{ x: pt[0], y: pt[1], best }])
+          .join("circle")
+          .attr("class", "user-dot")
+          .attr("cx", d => d.x)
+          .attr("cy", d => d.y)
+          .attr("r", 5.5 / currentZoom)
+          .on("mousemove", (event, d) => {
+            tooltipEl.innerHTML = `
+              <div><b>Your Location</b></div>
+              <div>Nearest: <b>${d.best.store.name}</b> (${d.best.dist.toFixed(1)} mi)</div>
+            `;
+            tooltipEl.style.display = "block";
+            positionTooltip(event);
+          })
+          .on("mouseleave", () => { tooltipEl.style.display = "none"; });
 
-if (showEasterEl) {
-  showEasterEl.addEventListener("change", () => renderEaster(currentZoom));
-}
-renderEaster(1);
-
-// Replace standalone resetBtn with a control bar containing Locate + Reset
-d3.select("#resetZoom").remove();
-const ctrlBar = d3.select("#map").append("div").attr("class", "map-controls");
-const locateBtn = ctrlBar.append("button").attr("class", "map-btn").text("Center on my location");
-const resetBtn = ctrlBar.append("button").attr("id", "resetZoom").attr("class", "map-btn").style("display", "none").text("Reset zoom");
-
-locateBtn.on("click", () => {
-  if (!navigator.geolocation) {
-    alert("Geolocation is not supported by your browser.");
-    return;
-  }
-  locateBtn.textContent = "Locating…";
-  navigator.geolocation.getCurrentPosition(
-    (pos) => {
-      locateBtn.textContent = "Center on my location";
-      const { latitude, longitude } = pos.coords;
-      const pt = projection([longitude, latitude]);
-      if (!pt) {
-        alert("Your location is outside the U.S. map projection.");
-        return;
-      }
-      const pool = includeIntlEl.checked ? STORES : usStores;
-      const best = nearestStore(latitude, longitude, pool);
-
-      gUser.selectAll("circle.user-dot")
-        .data([{ x: pt[0], y: pt[1], best }])
-        .join("circle")
-        .attr("class", "user-dot")
-        .attr("cx", d => d.x)
-        .attr("cy", d => d.y)
-        .attr("r", 5.5 / currentZoom)
-        .on("mousemove", (event, d) => {
-          tooltipEl.innerHTML = `
-            <div><b>Your Location</b></div>
-            <div>Nearest: <b>${d.best.store.name}</b> (${d.best.dist.toFixed(1)} mi)</div>
-          `;
-          tooltipEl.style.display = "block";
-          positionTooltip(event);
-        })
-        .on("mouseleave", () => { tooltipEl.style.display = "none"; });
-
-      const targetScale = 4.5;
-      const tx = width / 2 - pt[0] * targetScale;
-      const ty = height / 2 - pt[1] * targetScale;
-      svg.transition().duration(650).call(
-        zoom.transform,
-        d3.zoomIdentity.translate(tx, ty).scale(targetScale)
-      );
-    },
-    (err) => {
-      locateBtn.textContent = "Center on my location";
-      alert("Could not get location: " + err.message);
-    },
-    { enableHighAccuracy: false, timeout: 8000 }
-  );
-});
-
-resetBtn.on("click", () => {
-  svg.transition().duration(350).call(zoom.transform, d3.zoomIdentity);
-});
+        const targetScale = 4.5;
+        const tx = width / 2 - pt[0] * targetScale;
+        const ty = height / 2 - pt[1] * targetScale;
+        svg.transition().duration(650).call(
+          zoom.transform,
+          d3.zoomIdentity.translate(tx, ty).scale(targetScale)
+        );
+      },
+      (err) => {
+        locateBtn.textContent = "Center on my location";
+        alert("Could not get location: " + err.message);
+      },
+      { enableHighAccuracy: false, timeout: 8000 }
+    );
+  });
 
   resetBtn.on("click", () => {
     svg.transition().duration(350).call(zoom.transform, d3.zoomIdentity);
